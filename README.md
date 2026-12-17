@@ -2,6 +2,10 @@
 
 > **"Connecting Surplus Food to Those Who Need It."**
 
+- **GitHub Repository**: https://github.com/satish976/FoodBridge
+- **Testing & Verification Report**: [TESTING.md](TESTING.md)
+- **Code0 Activity Log**: [CODE0_ACTIVITY_LOG.md](CODE0_ACTIVITY_LOG.md)
+
 ---
 
 ## 1. Project Name
@@ -14,8 +18,15 @@ FoodBridge is a full-stack **MERN** (MongoDB, Express.js, React.js, Node.js) web
 
 ---
 
-## 3. Problem Statement
+## 3. Problem Statement & Objectives
 Large quantities of safe, edible surplus food from restaurants, events, hotels, and supermarkets go to waste every day because donors lack a fast, structured channel to notify nearby NGOs before food spoils. Conversely, charitable organizations struggle with fragmented coordination, uncertain food availability, unverified pickups, and no centralized tracking of community impact.
+
+### Objectives
+- Provide a centralized, role-based platform connecting food donors, partner NGOs, and platform administrators.
+- Prevent food spoilage through expiry-window validation and dynamic urgency alerts (`Green`, `Orange`, `Red`, `Expired`).
+- Eliminate over-allocation and duplicate reservations using atomic quantity reservation logic.
+- Verify physical food handovers securely with one-time cryptographic pickup verification codes.
+- Deliver real-time, MongoDB-aggregated impact metrics and administrative audit logging.
 
 ---
 
@@ -38,12 +49,17 @@ FoodBridge provides a unified, role-based redistribution ecosystem:
 
 ---
 
-## 6. User Roles
+## 6. User Roles & Workflows
 | Role | Capabilities | Restricted From |
 | :--- | :--- | :--- |
 | **Donor** (`donor`) | Create/edit/delete eligible donations, view & approve/reject NGO requests, view pickup codes, manage profile | Requesting food, verifying NGO pickups, admin tools, public admin registration |
 | **NGO** (`ngo`) | Browse/search/filter donations, view recommendations, submit/cancel requests, verify pickup codes, view pickup history | Creating/editing/deleting donations, approving requests, admin tools |
 | **Admin** (`admin`) | View platform KPIs & Recharts analytics, activate/deactivate users, remove inappropriate listings (with audit log), view reports | Public self-registration (created only via seed/admin setup), altering completed transaction records |
+
+### End-to-End Workflows
+1. **Donor Workflow**: Register/sign in -> publish surplus food listing (food name, category, quantity/unit, preparation & expiry timestamps, pickup address, optional food photo) -> review incoming NGO requests -> approve a request (atomically reserving quantity and generating a one-time `FB-XXXXXXXX` pickup code) or reject it -> track completed pickups in Donation History.
+2. **NGO Workflow**: Register/sign in -> review recommended listings or filter available donations by search/category/city/quantity/expiry -> submit a request with beneficiary count and pickup contact -> view approved pickup details & authorized code -> verify pickup using the one-time code to complete the handover.
+3. **Admin Workflow**: Sign in via `/admin/login` -> monitor platform KPIs and 5 live Recharts analytics views -> activate/deactivate accounts (with self and last-active-admin protection) -> inspect donor/NGO histories, moderate non-completed listings, filter reports by date range, and review audit logs.
 
 ---
 
@@ -65,12 +81,14 @@ Food-Bridge/
 │   ├── middleware/      # JWT auth, role checks, validation, rate limit, Multer upload, errors
 │   ├── models/          # Mongoose schemas (User, Donation, DonationRequest, Notification, AuditLog)
 │   ├── routes/          # Modular REST route definitions
-│   ├── scripts/         # Development demonstration seeder
+│   ├── scripts/         # Development demonstration & admin seeders
 │   ├── services/        # Business logic (atomic reservation, pickup verification, matching, analytics)
 │   ├── tests/           # Jest + Supertest integration test suites
+│   ├── uploads/         # Local food image upload storage (.gitkeep preserved)
 │   ├── utils/           # ApiError, response formatter, JWT & pickup code crypto helpers
 │   ├── validators/      # express-validator rules
 │   ├── app.js           # Express application setup
+│   ├── jest.config.js   # Jest configuration
 │   └── server.js        # HTTP server entry point
 ├── frontend/
 │   ├── src/
@@ -81,10 +99,15 @@ Food-Bridge/
 │   │   ├── services/    # Centralized Axios instance & API endpoint wrappers
 │   │   ├── tests/       # Vitest + React Testing Library suites
 │   │   └── utils/       # Date formatters, expiry urgency logic, image URL resolver
+│   ├── index.html
+│   ├── tailwind.config.js
 │   └── vite.config.js
 ├── postman/             # FoodBridge.postman_collection.json
 ├── docker-compose.yml   # Local MongoDB 7 container definition
-├── .env.example         # Environment configuration template
+├── .env.example         # Environment configuration template (safe placeholders)
+├── .gitignore
+├── CODE0_ACTIVITY_LOG.md
+├── TESTING.md
 └── README.md
 ```
 
@@ -221,7 +244,7 @@ Import `postman/FoodBridge.postman_collection.json` into Postman for ready-to-ru
 | **Dashboards** | `GET /api/dashboard/public-impact` | Public | Real-time aggregated impact tracker metrics |
 | | `GET /api/dashboard/donor` | Donor | Donor KPIs and recent activity |
 | | `GET /api/dashboard/ngo` | NGO | NGO KPIs, recommendations, and recent requests |
-| | `GET /api/dashboard/admin` | Admin | Platform KPIs and 4 Recharts datasets |
+| | `GET /api/dashboard/admin` | Admin | Platform KPIs and 5 Recharts datasets |
 | **Admin** | `GET /api/admin/dashboard` | Admin | Admin KPIs and 5 Recharts aggregation datasets |
 | | `GET /api/admin/users` | Admin | Search, filter, and paginate all users |
 | | `PATCH /api/admin/users/:id/status` | Admin | Activate/deactivate account (protects self & last active admin) + audit log |
@@ -299,41 +322,6 @@ Add captured application screenshots under `docs/screenshots/` and link them her
 
 ---
 
-## 23. AI Development Tool Experience & Code0 Documentation
-
-> **Tooling Distinction Note**: Initial project scaffolding, MERN architecture implementation, and automated test suites were built using Antigravity. The Code0 sections below are documentation templates prepared for independent Code0 VS Code extension activities performed by the developer; fill in each template with actual Code0 sessions as they occur.
-
-### Activity 1: Application Architecture Understanding
-- **Task performed**: *(To be completed after independent Code0 session)*
-- **How Code0 assisted**: *(Describe queries/explanations used in Code0 VS Code extension)*
-- **Changes implemented**: *(List architectural notes or adjustments made)*
-- **What I independently verified**: *(Describe how you verified folder structure, routes, and data flow)*
-- **Final outcome**: *(Summarize outcome)*
-
-### Activity 2: REST API Development
-- **Task performed**: *(To be completed after independent Code0 session)*
-- **How Code0 assisted**: *(Describe Code0 assistance on controllers/routes/validators)*
-- **Changes implemented**: *(List endpoints or middleware created/updated)*
-- **What I independently verified**: *(Describe Postman / Supertest checks executed)*
-- **Final outcome**: *(Summarize outcome)*
-
-### Activity 3: MongoDB Schema and Integration
-- **Task performed**: *(To be completed after independent Code0 session)*
-- **How Code0 assisted**: *(Describe Code0 assistance on Mongoose schemas, indexes, or queries)*
-- **Changes implemented**: *(List schema/service updates)*
-- **What I independently verified**: *(Describe database queries, atomic reservation, or seed checks)*
-- **Final outcome**: *(Summarize outcome)*
-
-### Activity 4: React Component Development
-- **Task performed**: *(To be completed after independent Code0 session)*
-- **How Code0 assisted**: *(Describe Code0 assistance on React components, hooks, or Tailwind UI)*
-- **Changes implemented**: *(List components/pages refined)*
-- **What I independently verified**: *(Describe browser checks and Vitest component tests)*
-- **Final outcome**: *(Summarize outcome)*
-
-### Activity 5: Debugging, Refactoring and Testing
-- **Task performed**: *(To be completed after independent Code0 session)*
-- **How Code0 assisted**: *(Describe Code0 assistance on debugging issues, refactoring, or tests)*
-- **Changes implemented**: *(List fixes and test additions)*
-- **What I independently verified**: *(Describe test runs and manual verification)*
-- **Final outcome**: *(Summarize outcome)*
+## 23. Documentation & Activity Logs
+- **Testing Report**: See [TESTING.md](TESTING.md) for executed commands, test suites, live startup verification, and environment limitations.
+- **Code0 Activity Log**: See [CODE0_ACTIVITY_LOG.md](CODE0_ACTIVITY_LOG.md) for the verified record of Code0 usage during architecture analysis and clear identification of uncompleted Code0 activities.

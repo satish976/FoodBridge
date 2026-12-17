@@ -43,7 +43,7 @@ FoodBridge provides a unified, role-based redistribution ecosystem:
 - **Secure JWT + Role-Based Authentication** with `bcryptjs` password hashing, HTTP-only cookies + Bearer token support, and rate-limited auth endpoints.
 - **Donor Workflow**: Overview KPIs, Create/Edit/Delete donations with optional image upload, Approve/Reject NGO requests with pickup verification code generation, and filterable Donation History.
 - **NGO Workflow**: Overview with **"Recommended Donations for Your Organization"**, Explore Donations (search, category/city/quantity/expiry/availability filters, sorting), Request submission, Approved Donations pickup view, One-Time Pickup Code Verification, and Donation History.
-- **Admin Dashboard**: Live Recharts analytics (30-day activity line chart, category pie chart, monthly bar chart, request status bar chart), User Activation/Deactivation, Donor/NGO activity monitoring, Donation moderation, Date-Range Reports, and Audit Logs.
+- **Admin Dashboard**: Live Recharts analytics (30-day activity line chart, category pie chart, monthly redistribution bar chart, request status bar chart, and donation completion bar chart), User Activation/Deactivation, Donor/NGO activity monitoring, Donation moderation, Date-Range Reports, and Audit Logs.
 - **Food Expiry Urgency Alerts**: Calculated dynamically from `expiryDate` (`Green` > 24h, `Orange` < 24h, `Red` < 6h, `Expired` hidden from new requests and blocked from approval).
 - **In-App Notifications**: Database-persisted unread counter, dropdown feed, mark-as-read, and mark-all-as-read.
 
@@ -247,6 +247,7 @@ Import `postman/FoodBridge.postman_collection.json` into Postman for ready-to-ru
 | | `GET /api/dashboard/admin` | Admin | Platform KPIs and 5 Recharts datasets |
 | **Admin** | `GET /api/admin/dashboard` | Admin | Admin KPIs and 5 Recharts aggregation datasets |
 | | `GET /api/admin/users` | Admin | Search, filter, and paginate all users |
+| | `GET /api/admin/users/:id` | Admin | View single user profile details |
 | | `PATCH /api/admin/users/:id/status` | Admin | Activate/deactivate account (protects self & last active admin) + audit log |
 | | `GET /api/admin/donors` | Admin | Donor profiles and donation stats (paginated) |
 | | `GET /api/admin/donors/:id` | Admin | Donor profile, stats, and donation history |
@@ -291,7 +292,7 @@ npm run build
 - Public registration strictly restricted to `donor` and `ngo` roles; `admin` creation is server/seed-only.
 - JWT authentication supporting both `Authorization: Bearer` headers and `HttpOnly` cookies (`SameSite` configured).
 - Strict role-based authorization middleware (`authorizeRoles`) and resource ownership checks on every mutation endpoint.
-- Auth rate limiting via `express-rate-limit` on `/api/auth/login` and `/api/auth/register`.
+- Auth rate limiting via `express-rate-limit` on `/api/auth/login`, `/api/auth/admin/login`, and `/api/auth/register`.
 - Security HTTP headers via `helmet`, restricted CORS origin, and `express-validator` request validation.
 - Safe file uploads via `multer` (restricted to JPG, PNG, WEBP and max 5MB).
 - Cryptographically random pickup verification codes (`crypto.randomBytes`), verified with `crypto.timingSafeEqual` against HMAC-SHA256 hashes, encrypted with AES-256-GCM only for authorized participants, and invalidated immediately upon completion to prevent reuse.
@@ -299,11 +300,7 @@ npm run build
 ---
 
 ## 20. Screenshots
-Add captured application screenshots under `docs/screenshots/` and link them here after running the UI locally:
-- `Landing Page` — *Pending capture*
-- `Donor Dashboard` — *Pending capture*
-- `NGO Explore & Pickup Verification` — *Pending capture*
-- `Admin Analytics Dashboard` — *Pending capture*
+UI screenshots are not bundled in this repository; run the backend and frontend locally (`http://localhost:5173`) to preview the Landing Page, Donor Dashboard, NGO Explore & Pickup Verification pages, and Admin Analytics Dashboard.
 
 ---
 

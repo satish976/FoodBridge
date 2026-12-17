@@ -97,10 +97,28 @@ const updateDonationValidator = [
     .optional()
     .trim()
     .notEmpty()
-    .withMessage('Pickup address cannot be empty'),
+    .withMessage('Pickup address cannot be empty')
+    .isLength({ max: 300 })
+    .withMessage('Pickup address cannot exceed 300 characters'),
   body('city').optional().trim().notEmpty().withMessage('City cannot be empty'),
   body('state').optional().trim().notEmpty().withMessage('State cannot be empty'),
-  body('pincode').optional().trim().notEmpty().withMessage('Pincode cannot be empty'),
+  body('pincode')
+    .optional()
+    .trim()
+    .notEmpty()
+    .withMessage('Pincode cannot be empty')
+    .matches(/^[0-9A-Za-z\-\s]{4,12}$/)
+    .withMessage('Please provide a valid pincode'),
+  body('description')
+    .optional()
+    .trim()
+    .isLength({ max: 1000 })
+    .withMessage('Description cannot exceed 1000 characters'),
+  body('storageInstructions')
+    .optional()
+    .trim()
+    .isLength({ max: 300 })
+    .withMessage('Storage instructions cannot exceed 300 characters'),
 ];
 
 module.exports = {

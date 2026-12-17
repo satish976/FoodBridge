@@ -238,9 +238,18 @@ async function getMyDonations(donorId, query = {}) {
 
   if (query.startDate || query.endDate) {
     filter.createdAt = {};
-    if (query.startDate) filter.createdAt.$gte = new Date(query.startDate);
+    if (query.startDate) {
+      const start = new Date(query.startDate);
+      if (Number.isNaN(start.getTime())) {
+        throw new ApiError(400, 'Invalid startDate format');
+      }
+      filter.createdAt.$gte = start;
+    }
     if (query.endDate) {
       const end = new Date(query.endDate);
+      if (Number.isNaN(end.getTime())) {
+        throw new ApiError(400, 'Invalid endDate format');
+      }
       end.setHours(23, 59, 59, 999);
       filter.createdAt.$lte = end;
     }

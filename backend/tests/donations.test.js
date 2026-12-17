@@ -148,5 +148,16 @@ describe('Donations API', () => {
       .set('Authorization', `Bearer ${ngoToken}`);
     expect(exploreRes.status).toBe(200);
     expect(exploreRes.body.data.donations).toHaveLength(0);
+
+    const badUpdatePincode = await request(app)
+      .put(`/api/donations/${id}`)
+      .set('Authorization', `Bearer ${donorToken}`)
+      .send({ pincode: '!' });
+    expect(badUpdatePincode.status).toBe(400);
+
+    const badHistoryDate = await request(app)
+      .get('/api/donations/my-donations?startDate=invalid-date')
+      .set('Authorization', `Bearer ${donorToken}`);
+    expect(badHistoryDate.status).toBe(400);
   });
 });

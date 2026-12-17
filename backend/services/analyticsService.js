@@ -1,6 +1,7 @@
 const Donation = require('../models/Donation');
 const DonationRequest = require('../models/DonationRequest');
 const User = require('../models/User');
+const ApiError = require('../utils/ApiError');
 const donationService = require('./donationService');
 
 async function getPublicImpactStats() {
@@ -298,11 +299,17 @@ async function getAdminAnalytics(query = {}) {
     requestMatch.pickupCompletedAt = {};
     if (query.startDate) {
       const start = new Date(query.startDate);
+      if (Number.isNaN(start.getTime())) {
+        throw new ApiError(400, 'Invalid startDate format');
+      }
       donationMatch.createdAt.$gte = start;
       requestMatch.pickupCompletedAt.$gte = start;
     }
     if (query.endDate) {
       const end = new Date(query.endDate);
+      if (Number.isNaN(end.getTime())) {
+        throw new ApiError(400, 'Invalid endDate format');
+      }
       end.setHours(23, 59, 59, 999);
       donationMatch.createdAt.$lte = end;
       requestMatch.pickupCompletedAt.$lte = end;

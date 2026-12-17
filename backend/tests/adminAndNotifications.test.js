@@ -75,6 +75,11 @@ describe('Admin Analytics, Notifications, Matching & Dashboards', () => {
 
     expect(analytics.status).toBe(200);
     expect(analytics.body.data.summary.totalMealsRedistributed).toBe(260);
+
+    const badAnalyticsDate = await request(app)
+      .get('/api/admin/analytics?startDate=not-a-date')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(badAnalyticsDate.status).toBe(400);
   });
 
   it('manages notifications and admin user status with audit logging', async () => {

@@ -1,0 +1,412 @@
+{
+  "info": {
+    "name": "FoodBridge API Collection",
+    "description": "Complete REST API collection for FoodBridge - Smart Food Donation and Redistribution Platform (MERN Stack).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api" },
+    { "key": "token", "value": "" },
+    { "key": "donationId", "value": "" },
+    { "key": "requestId", "value": "" },
+    { "key": "notificationId", "value": "" },
+    { "key": "userId", "value": "" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      { "key": "token", "value": "{{token}}", "type": "string" }
+    ]
+  },
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health"
+      }
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register Donor",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Sample Donor\",\n  \"email\": \"sample.donor@example.com\",\n  \"phone\": \"+91 98450 12345\",\n  \"password\": \"YourStrongPass123!\",\n  \"confirmPassword\": \"YourStrongPass123!\",\n  \"role\": \"donor\",\n  \"donorProfile\": {\n    \"organizationName\": \"Jayanagar Spice Kitchen\",\n    \"category\": \"Restaurant\",\n    \"location\": \"Jayanagar\",\n    \"address\": \"4th Block, Jayanagar, Bengaluru\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "Register NGO",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Sample NGO Coordinator\",\n  \"email\": \"sample.ngo@example.com\",\n  \"phone\": \"+91 99000 54321\",\n  \"password\": \"YourStrongPass123!\",\n  \"confirmPassword\": \"YourStrongPass123!\",\n  \"role\": \"ngo\",\n  \"ngoProfile\": {\n    \"organizationName\": \"Care Foundation Bengaluru\",\n    \"registrationNumber\": \"BLR-NGO-2026-01\",\n    \"contactPerson\": \"Sample NGO Coordinator\",\n    \"location\": \"BTM Layout\",\n    \"address\": \"2nd Stage, BTM Layout, Bengaluru\",\n    \"description\": \"Community food rescue organization.\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"donor.jayanagar@foodbridge.demo\",\n  \"password\": \"YOUR_CONFIGURED_PASSWORD\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Admin Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/admin/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@foodbridge.local\",\n  \"password\": \"YOUR_CONFIGURED_ADMIN_PASSWORD\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Current User",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/auth/me"
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Donations",
+      "item": [
+        {
+          "name": "Create Donation (Donor)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/donations",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"foodName\": \"Vegetable Rice & Dal\",\n  \"category\": \"Cooked Meals\",\n  \"description\": \"Freshly packed containers\",\n  \"quantity\": 50,\n  \"unit\": \"Meals\",\n  \"preparationDate\": \"2026-12-14T12:00:00.000Z\",\n  \"expiryDate\": \"2026-12-15T20:00:00.000Z\",\n  \"pickupAddress\": \"4th Block, 11th Main, Jayanagar\",\n  \"city\": \"Jayanagar\",\n  \"state\": \"Karnataka\",\n  \"pincode\": \"560011\",\n  \"storageInstructions\": \"Keep warm\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Explore Available Donations",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/donations?category=All&sort=expiring_soon"
+          }
+        },
+        {
+          "name": "Recommended Donations (NGO)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/donations/recommended"
+          }
+        },
+        {
+          "name": "My Donations (Donor)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/donations/my-donations"
+          }
+        },
+        {
+          "name": "Get Donation By ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/donations/{{donationId}}"
+          }
+        },
+        {
+          "name": "Update Donation (Donor)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/donations/{{donationId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 60,\n  \"storageInstructions\": \"Keep refrigerated\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete Donation (Donor)",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/donations/{{donationId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Requests & Pickup Verification",
+      "item": [
+        {
+          "name": "Submit Request (NGO)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/requests",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"donationId\": \"{{donationId}}\",\n  \"requestedQuantity\": 20,\n  \"beneficiaryCount\": 20,\n  \"pickupContact\": \"Divya Krishnan\",\n  \"pickupPhone\": \"+91 99001 22002\",\n  \"message\": \"Van arriving within 30 minutes\"\n}"
+            }
+          }
+        },
+        {
+          "name": "My Requests (NGO)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/requests/my-requests"
+          }
+        },
+        {
+          "name": "Received Requests (Donor)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/requests/received"
+          }
+        },
+        {
+          "name": "Get Request By ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/requests/{{requestId}}"
+          }
+        },
+        {
+          "name": "Approve Request (Donor)",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/requests/{{requestId}}/approve"
+          }
+        },
+        {
+          "name": "Reject Request (Donor)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/requests/{{requestId}}/reject",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rejectionReason\": \"Already committed to an earlier pickup\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Cancel Request (NGO)",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/requests/{{requestId}}/cancel"
+          }
+        },
+        {
+          "name": "Verify Pickup Code (NGO)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/requests/{{requestId}}/verify-pickup",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pickupCode\": \"FB-XXXXXXXX\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Notifications",
+      "item": [
+        {
+          "name": "Get Notifications",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/notifications"
+          }
+        },
+        {
+          "name": "Mark Notification Read",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/notifications/{{notificationId}}/read"
+          }
+        },
+        {
+          "name": "Mark All Notifications Read",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/notifications/read-all"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dashboards & Profile",
+      "item": [
+        {
+          "name": "Public Impact Stats",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/dashboard/public-impact"
+          }
+        },
+        {
+          "name": "Donor Dashboard",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/dashboard/donor"
+          }
+        },
+        {
+          "name": "NGO Dashboard",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/dashboard/ngo"
+          }
+        },
+        {
+          "name": "Admin Dashboard",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/dashboard/admin"
+          }
+        },
+        {
+          "name": "Get Profile",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/users/profile"
+          }
+        },
+        {
+          "name": "Update Profile",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/users/profile",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated Name\",\n  \"phone\": \"+91 98450 99999\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Change Password",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/users/change-password",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"OLD_PASSWORD\",\n  \"newPassword\": \"NEW_PASSWORD_123!\",\n  \"confirmPassword\": \"NEW_PASSWORD_123!\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "Admin Dashboard",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/dashboard"
+          }
+        },
+        {
+          "name": "List Users",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/users"
+          }
+        },
+        {
+          "name": "Update User Account Status",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/admin/users/{{userId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountStatus\": \"inactive\"\n}"
+            }
+          }
+        },
+        {
+          "name": "List Donors with Stats",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/donors"
+          }
+        },
+        {
+          "name": "List NGOs with Stats",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/ngos"
+          }
+        },
+        {
+          "name": "List All Donations",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/donations"
+          }
+        },
+        {
+          "name": "Remove Inappropriate Donation",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/admin/donations/{{donationId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Policy violation\"\n}"
+            }
+          }
+        },
+        {
+          "name": "List All Requests",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/requests"
+          }
+        },
+        {
+          "name": "Reports & Analytics",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/analytics"
+          }
+        },
+        {
+          "name": "Audit Logs",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/audit-logs"
+          }
+        }
+      ]
+    }
+  ]
+}

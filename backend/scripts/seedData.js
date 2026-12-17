@@ -1,0 +1,753 @@
+const User = require('../models/User');
+const Donation = require('../models/Donation');
+const DonationRequest = require('../models/DonationRequest');
+const Notification = require('../models/Notification');
+const AuditLog = require('../models/AuditLog');
+const env = require('../config/env');
+const {
+  generatePickupCode,
+  hashPickupCode,
+  encryptPickupCode,
+} = require('../utils/pickupCode');
+
+function hoursFromNow(hours) {
+  return new Date(Date.now() + hours * 60 * 60 * 1000);
+}
+
+function daysAgo(days) {
+  return new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+}
+
+async function seedDemoDatabase({ clearExisting = false } = {}) {
+  if (env.nodeEnv === 'production') {
+    throw new Error('Development demo seed script must not be run in production.');
+  }
+
+  const adminPassword = env.seedAdminPassword || 'Admin@FoodBridge2026';
+  const demoPassword = env.seedDemoPassword || 'Demo@FoodBridge2026';
+
+  if (clearExisting) {
+    await Promise.all([
+      Notification.deleteMany({}),
+      DonationRequest.deleteMany({}),
+      Donation.deleteMany({}),
+      AuditLog.deleteMany({}),
+      User.deleteMany({}),
+    ]);
+  }
+
+  // 1. Admin Account
+  const adminUser = await User.create({
+    name: 'Platform Administrator',
+    email: env.seedAdminEmail,
+    phone: '+91 98450 00001',
+    password: adminPassword,
+    role: 'admin',
+    accountStatus: 'active',
+    isDemoData: true,
+  });
+
+  // 2. 5 Donors across Bengaluru
+  const donorsInput = [
+    {
+      name: 'Raghavendra Rao',
+      email: 'donor.jayanagar@foodbridge.demo',
+      phone: '+91 98451 11001',
+      password: demoPassword,
+      role: 'donor',
+      isDemoData: true,
+      donorProfile: {
+        organizationName: 'Green Leaf Kitchen (Demo)',
+        category: 'Restaurant',
+        location: 'Jayanagar',
+        address: '4th Block, 11th Main Road, Jayanagar, Bengaluru',
+      },
+    },
+    {
+      name: 'Meenakshi Iyer',
+      email: 'donor.jpnagar@foodbridge.demo',
+      phone: '+91 98451 11002',
+      password: demoPassword,
+      role: 'donor',
+      isDemoData: true,
+      donorProfile: {
+        organizationName: 'Dakshin Grand Hotel (Demo)',
+        category: 'Hotel',
+        location: 'JP Nagar',
+        address: '2nd Phase, 24th Main Road, JP Nagar, Bengaluru',
+      },
+    },
+    {
+      name: 'Karthik Shetty',
+      email: 'donor.btm@foodbridge.demo',
+      phone: '+91 98451 11003',
+      password: demoPassword,
+      role: 'donor',
+      isDemoData: true,
+      donorProfile: {
+        organizationName: 'FreshMart Supermarket (Demo)',
+        category: 'Supermarket',
+        location: 'BTM Layout',
+        address: '2nd Stage, 16th Main Road, BTM Layout, Bengaluru',
+      },
+    },
+    {
+      name: 'Ananya Deshpande',
+      email: 'donor.basavanagudi@foodbridge.demo',
+      phone: '+91 98451 11004',
+      password: demoPassword,
+      role: 'donor',
+      isDemoData: true,
+      donorProfile: {
+        organizationName: 'Vidyarthi Bhavan Catering (Demo)',
+        category: 'Catering',
+        location: 'Basavanagudi',
+        address: 'Gandhi Bazaar Main Road, Basavanagudi, Bengaluru',
+      },
+    },
+    {
+      name: 'Prashanth Kumar',
+      email: 'donor.rajajinagar@foodbridge.demo',
+      phone: '+91 98451 11005',
+      password: demoPassword,
+      role: 'donor',
+      isDemoData: true,
+      donorProfile: {
+        organizationName: 'Orion Bakery & Foods (Demo)',
+        category: 'Restaurant',
+        location: 'Rajajinagar',
+        address: 'Dr Rajkumar Road, 2nd Block, Rajajinagar, Bengaluru',
+      },
+    },
+  ];
+
+  const donors = await User.create(donorsInput);
+
+  // 3. 5 NGOs across Bengaluru
+  const ngosInput = [
+    {
+      name: 'Suresh Nair',
+      email: 'ngo.banashankari@foodbridge.demo',
+      phone: '+91 99001 22001',
+      password: demoPassword,
+      role: 'ngo',
+      isDemoData: true,
+      ngoProfile: {
+        organizationName: 'Seva Annapurna Trust (Demo)',
+        registrationNumber: 'BLR-NGO-2021-401',
+        contactPerson: 'Suresh Nair',
+        location: 'Banashankari',
+        address: '3rd Stage, Katriguppe Main Road, Banashankari, Bengaluru',
+        description: 'Community meal distribution network serving senior citizens and daily wage workers.',
+      },
+    },
+    {
+      name: 'Divya Krishnan',
+      email: 'ngo.jayanagar@foodbridge.demo',
+      phone: '+91 99001 22002',
+      password: demoPassword,
+      role: 'ngo',
+      isDemoData: true,
+      ngoProfile: {
+        organizationName: 'Hope Harvest Foundation (Demo)',
+        registrationNumber: 'BLR-NGO-2020-218',
+        contactPerson: 'Divya Krishnan',
+        location: 'Jayanagar',
+        address: '9th Block, East End Main Road, Jayanagar, Bengaluru',
+        description: 'Collects surplus restaurant meals for night shelters and orphanages in South Bengaluru.',
+      },
+    },
+    {
+      name: 'Mohammed Tariq',
+      email: 'ngo.vijayanagar@foodbridge.demo',
+      phone: '+91 99001 22003',
+      password: demoPassword,
+      role: 'ngo',
+      isDemoData: true,
+      ngoProfile: {
+        organizationName: 'Karuna Care Collective (Demo)',
+        registrationNumber: 'BLR-NGO-2022-119',
+        contactPerson: 'Mohammed Tariq',
+        location: 'Vijayanagar',
+        address: 'Chord Road, RPC Layout, Vijayanagar, Bengaluru',
+        description: 'Youth-led food rescue organization operating daily community kitchens.',
+      },
+    },
+    {
+      name: 'Lakshmi Narayanan',
+      email: 'ngo.btm@foodbridge.demo',
+      phone: '+91 99001 22004',
+      password: demoPassword,
+      role: 'ngo',
+      isDemoData: true,
+      ngoProfile: {
+        organizationName: 'Asha Shelter Home (Demo)',
+        registrationNumber: 'BLR-NGO-2019-087',
+        contactPerson: 'Lakshmi Narayanan',
+        location: 'BTM Layout',
+        address: '1st Stage, 29th Main Road, BTM Layout, Bengaluru',
+        description: 'Supports children and low-income families with nutritious cooked meals and groceries.',
+      },
+    },
+    {
+      name: 'Vikram Hegde',
+      email: 'ngo.rajajinagar@foodbridge.demo',
+      phone: '+91 99001 22005',
+      password: demoPassword,
+      role: 'ngo',
+      isDemoData: true,
+      ngoProfile: {
+        organizationName: 'Namma Bengaluru Food Bank (Demo)',
+        registrationNumber: 'BLR-NGO-2023-552',
+        contactPerson: 'Vikram Hegde',
+        location: 'Rajajinagar',
+        address: '1st N Block, 10th Cross, Rajajinagar, Bengaluru',
+        description: 'City-wide food bank bridging supermarkets, bakeries, and verified welfare centers.',
+      },
+    },
+  ];
+
+  const ngos = await User.create(ngosInput);
+
+  // 4. 15 Realistic Food Donations across Bengaluru
+  const donationsInput = [
+    {
+      donorId: donors[0]._id,
+      foodName: 'Vegetable Rice & Sambar Packs',
+      category: 'Cooked Meals',
+      description: 'Freshly prepared mixed vegetable rice packed in hygienic food-grade containers.',
+      quantity: 80,
+      remainingQuantity: 50,
+      reservedQuantity: 30,
+      completedQuantity: 0,
+      unit: 'Meals',
+      preparationDate: hoursFromNow(-2),
+      expiryDate: hoursFromNow(5),
+      pickupAddress: '4th Block, 11th Main Road, Jayanagar',
+      city: 'Jayanagar',
+      state: 'Karnataka',
+      pincode: '560011',
+      storageInstructions: 'Keep warm; best consumed within 5 hours.',
+      status: 'Partially Reserved',
+      isDemoData: true,
+    },
+    {
+      donorId: donors[0]._id,
+      foodName: 'Soft Whole Wheat Chapati Bundles',
+      category: 'Cooked Meals',
+      description: 'Unopened packs of 25 whole wheat chapatis from lunch buffet surplus.',
+      quantity: 100,
+      remainingQuantity: 100,
+      reservedQuantity: 0,
+      completedQuantity: 0,
+      unit: 'Pieces',
+      preparationDate: hoursFromNow(-1),
+      expiryDate: hoursFromNow(14),
+      pickupAddress: '4th Block, 11th Main Road, Jayanagar',
+      city: 'Jayanagar',
+      state: 'Karnataka',
+      pincode: '560011',
+      storageInstructions: 'Store in airtight insulated boxes.',
+      status: 'Available',
+      isDemoData: true,
+    },
+    {
+      donorId: donors[1]._id,
+      foodName: 'Steamed Idli & Coconut Chutney',
+      category: 'Cooked Meals',
+      description: 'Hygienic South Indian breakfast surplus packed in foil trays.',
+      quantity: 60,
+      remainingQuantity: 60,
+      reservedQuantity: 0,
+      completedQuantity: 0,
+      unit: 'Meals',
+      preparationDate: hoursFromNow(-1),
+      expiryDate: hoursFromNow(4),
+      pickupAddress: '2nd Phase, 24th Main Road, JP Nagar',
+      city: 'JP Nagar',
+      state: 'Karnataka',
+      pincode: '560078',
+      storageInstructions: 'Consume quickly or refrigerate chutney immediately.',
+      status: 'Available',
+      isDemoData: true,
+    },
+    {
+      donorId: donors[1]._id,
+      foodName: 'Banquet Veg Pulao & Raita',
+      category: 'Cooked Meals',
+      description: 'Surplus corporate event lunch trays, untouched and kept in chafing warmers.',
+      quantity: 120,
+      remainingQuantity: 0,
+      reservedQuantity: 0,
+      completedQuantity: 120,
+      unit: 'Meals',
+      preparationDate: daysAgo(2),
+      expiryDate: daysAgo(1),
+      pickupAddress: '2nd Phase, 24th Main Road, JP Nagar',
+      city: 'JP Nagar',
+      state: 'Karnataka',
+      pincode: '560078',
+      storageInstructions: 'Refrigerate if not distributed immediately.',
+      status: 'Completed',
+      createdAt: daysAgo(2),
+      isDemoData: true,
+    },
+    {
+      donorId: donors[2]._id,
+      foodName: 'Fresh Seasonal Fruits (Bananas & Apples)',
+      category: 'Fruits',
+      description: 'Grade-A surplus produce crates in great condition.',
+      quantity: 45,
+      remainingQuantity: 45,
+      reservedQuantity: 0,
+      completedQuantity: 0,
+      unit: 'Kilograms',
+      preparationDate: hoursFromNow(-6),
+      expiryDate: hoursFromNow(48),
+      pickupAddress: '2nd Stage, 16th Main Road, BTM Layout',
+      city: 'BTM Layout',
+      state: 'Karnataka',
+      pincode: '560076',
+      storageInstructions: 'Store in cool dry area away from direct sunlight.',
+      status: 'Available',
+      isDemoData: true,
+    },
+    {
+      donorId: donors[2]._id,
+      foodName: 'Assorted Fresh Vegetables (Carrots, Tomatoes, Beans)',
+      category: 'Vegetables',
+      description: 'Sorted farm-fresh vegetables from daily supermarket stock rotation.',
+      quantity: 60,
+      remainingQuantity: 35,
+      reservedQuantity: 25,
+      completedQuantity: 0,
+      unit: 'Kilograms',
+      preparationDate: hoursFromNow(-5),
+      expiryDate: hoursFromNow(36),
+      pickupAddress: '2nd Stage, 16th Main Road, BTM Layout',
+      city: 'BTM Layout',
+      state: 'Karnataka',
+      pincode: '560076',
+      storageInstructions: 'Keep in ventilated crates.',
+      status: 'Partially Reserved',
+      isDemoData: true,
+    },
+    {
+      donorId: donors[2]._id,
+      foodName: 'Packaged Whole Grain Biscuits & Snacks',
+      category: 'Packaged Food',
+      description: 'Sealed retail cartons nearing internal store display window (valid shelf life).',
+      quantity: 90,
+      remainingQuantity: 90,
+      reservedQuantity: 0,
+      completedQuantity: 0,
+      unit: 'Packets',
+      preparationDate: daysAgo(5),
+      expiryDate: hoursFromNow(240),
+      pickupAddress: '2nd Stage, 16th Main Road, BTM Layout',
+      city: 'BTM Layout',
+      state: 'Karnataka',
+      pincode: '560076',
+      storageInstructions: 'Keep dry at room temperature.',
+      status: 'Available',
+      isDemoData: true,
+    },
+    {
+      donorId: donors[3]._id,
+      foodName: 'Curd Rice & Lemon Rice Meal Boxes',
+      category: 'Cooked Meals',
+      description: 'Individual meal boxes prepared for a cultural gathering.',
+      quantity: 70,
+      remainingQuantity: 70,
+      reservedQuantity: 0,
+      completedQuantity: 0,
+      unit: 'Meals',
+      preparationDate: hoursFromNow(-2),
+      expiryDate: hoursFromNow(8),
+      pickupAddress: 'Gandhi Bazaar Main Road, Basavanagudi',
+      city: 'Basavanagudi',
+      state: 'Karnataka',
+      pincode: '560004',
+      storageInstructions: 'Keep shaded and distribute within 8 hours.',
+      status: 'Available',
+      isDemoData: true,
+    },
+    {
+      donorId: donors[3]._id,
+      foodName: 'Paneer Curry & Jeera Rice Trays',
+      category: 'Cooked Meals',
+      description: 'Vegetarian dinner surplus from catering kitchen.',
+      quantity: 50,
+      remainingQuantity: 0,
+      reservedQuantity: 0,
+      completedQuantity: 50,
+      unit: 'Meals',
+      preparationDate: daysAgo(4),
+      expiryDate: daysAgo(3),
+      pickupAddress: 'Gandhi Bazaar Main Road, Basavanagudi',
+      city: 'Basavanagudi',
+      state: 'Karnataka',
+      pincode: '560004',
+      storageInstructions: 'Reheat thoroughly before serving.',
+      status: 'Completed',
+      createdAt: daysAgo(4),
+      isDemoData: true,
+    },
+    {
+      donorId: donors[4]._id,
+      foodName: 'Whole Wheat & Multigrain Bread Loaves',
+      category: 'Bakery Products',
+      description: 'Fresh same-day baked bread loaves packaged in food-safe bags.',
+      quantity: 55,
+      remainingQuantity: 55,
+      reservedQuantity: 0,
+      completedQuantity: 0,
+      unit: 'Packets',
+      preparationDate: hoursFromNow(-4),
+      expiryDate: hoursFromNow(20),
+      pickupAddress: 'Dr Rajkumar Road, 2nd Block, Rajajinagar',
+      city: 'Rajajinagar',
+      state: 'Karnataka',
+      pincode: '560010',
+      storageInstructions: 'Store in cool dry place.',
+      status: 'Available',
+      isDemoData: true,
+    },
+    {
+      donorId: donors[4]._id,
+      foodName: 'Baked Vegetable Puffs & Buns',
+      category: 'Bakery Products',
+      description: 'Evening bakery batch surplus, vegetarian only.',
+      quantity: 80,
+      remainingQuantity: 80,
+      reservedQuantity: 0,
+      completedQuantity: 0,
+      unit: 'Pieces',
+      preparationDate: hoursFromNow(-2),
+      expiryDate: hoursFromNow(16),
+      pickupAddress: 'Dr Rajkumar Road, 2nd Block, Rajajinagar',
+      city: 'Rajajinagar',
+      state: 'Karnataka',
+      pincode: '560010',
+      storageInstructions: 'Keep sealed until distribution.',
+      status: 'Available',
+      isDemoData: true,
+    },
+    {
+      donorId: donors[2]._id,
+      foodName: 'Pasteurized Milk Tetra Packs',
+      category: 'Dairy Products',
+      description: 'Sealed 1L UHT milk cartons suitable for children homes.',
+      quantity: 40,
+      remainingQuantity: 40,
+      reservedQuantity: 0,
+      completedQuantity: 0,
+      unit: 'Litres',
+      preparationDate: daysAgo(2),
+      expiryDate: hoursFromNow(120),
+      pickupAddress: '2nd Stage, 16th Main Road, BTM Layout',
+      city: 'BTM Layout',
+      state: 'Karnataka',
+      pincode: '560076',
+      storageInstructions: 'Store below 25°C; refrigerate after opening.',
+      status: 'Available',
+      isDemoData: true,
+    },
+    {
+      donorId: donors[0]._id,
+      foodName: 'Dal Tadka & Steamed Rice Containers',
+      category: 'Cooked Meals',
+      description: 'Completed community lunch donation.',
+      quantity: 90,
+      remainingQuantity: 0,
+      reservedQuantity: 0,
+      completedQuantity: 90,
+      unit: 'Meals',
+      preparationDate: daysAgo(6),
+      expiryDate: daysAgo(5),
+      pickupAddress: '4th Block, 11th Main Road, Jayanagar',
+      city: 'Jayanagar',
+      state: 'Karnataka',
+      pincode: '560011',
+      storageInstructions: 'Serve warm.',
+      status: 'Completed',
+      createdAt: daysAgo(6),
+      isDemoData: true,
+    },
+    {
+      donorId: donors[1]._id,
+      foodName: 'Fresh Papaya & Watermelon Boxes',
+      category: 'Fruits',
+      description: 'Whole uncut fruits from hotel breakfast stock.',
+      quantity: 30,
+      remainingQuantity: 30,
+      reservedQuantity: 0,
+      completedQuantity: 0,
+      unit: 'Kilograms',
+      preparationDate: hoursFromNow(-3),
+      expiryDate: hoursFromNow(30),
+      pickupAddress: '2nd Phase, 24th Main Road, JP Nagar',
+      city: 'JP Nagar',
+      state: 'Karnataka',
+      pincode: '560078',
+      storageInstructions: 'Keep cool.',
+      status: 'Available',
+      isDemoData: true,
+    },
+    {
+      donorId: donors[4]._id,
+      foodName: 'Oats & Millet Nutrition Bars',
+      category: 'Other',
+      description: 'Individually wrapped nutrition bars from bakery cafe counter.',
+      quantity: 120,
+      remainingQuantity: 120,
+      reservedQuantity: 0,
+      completedQuantity: 0,
+      unit: 'Pieces',
+      preparationDate: daysAgo(1),
+      expiryDate: hoursFromNow(180),
+      pickupAddress: 'Dr Rajkumar Road, 2nd Block, Rajajinagar',
+      city: 'Rajajinagar',
+      state: 'Karnataka',
+      pincode: '560010',
+      storageInstructions: 'Keep in dry storage.',
+      status: 'Available',
+      isDemoData: true,
+    },
+  ];
+
+  const donations = await Donation.create(donationsInput);
+
+  // 5. 10 Realistic Donation Requests
+  // Helper to build approved request with real encrypted & hashed code
+  async function createApprovedReq(docData) {
+    const reqDoc = new DonationRequest(docData);
+    const plainCode = generatePickupCode();
+    reqDoc.pickupCodeHash = hashPickupCode(plainCode, reqDoc._id.toString());
+    reqDoc.pickupCodeEncrypted = encryptPickupCode(plainCode);
+    await reqDoc.save();
+    return { reqDoc, plainCode };
+  }
+
+  // 2 Ready for Pickup requests matching Partially Reserved donations (#0 = 30 reserved, #5 = 25 reserved)
+  const { reqDoc: readyReq1, plainCode: readyCode1 } = await createApprovedReq({
+    donationId: donations[0]._id,
+    ngoId: ngos[1]._id, // Hope Harvest in Jayanagar
+    donorId: donors[0]._id,
+    requestedQuantity: 30,
+    approvedQuantity: 30,
+    beneficiaryCount: 30,
+    pickupContact: 'Divya Krishnan',
+    pickupPhone: '+91 99001 22002',
+    message: 'Our van will arrive within 45 minutes for Jayanagar shelter distribution.',
+    status: 'Ready for Pickup',
+    isDemoData: true,
+  });
+
+  const { reqDoc: readyReq2, plainCode: readyCode2 } = await createApprovedReq({
+    donationId: donations[5]._id,
+    ngoId: ngos[3]._id, // Asha Shelter Home in BTM Layout
+    donorId: donors[2]._id,
+    requestedQuantity: 25,
+    approvedQuantity: 25,
+    beneficiaryCount: 60,
+    pickupContact: 'Lakshmi Narayanan',
+    pickupPhone: '+91 99001 22004',
+    message: 'Needed for evening community kitchen meal preparation.',
+    status: 'Ready for Pickup',
+    isDemoData: true,
+  });
+
+  // 3 Completed requests matching completed donations (#3, #8, #12)
+  const completedReqs = await DonationRequest.create([
+    {
+      donationId: donations[3]._id,
+      ngoId: ngos[0]._id,
+      donorId: donors[1]._id,
+      requestedQuantity: 120,
+      approvedQuantity: 120,
+      beneficiaryCount: 120,
+      pickupContact: 'Suresh Nair',
+      pickupPhone: '+91 99001 22001',
+      message: 'Distributed to senior citizens care center in Banashankari.',
+      status: 'Completed',
+      pickupCompletedAt: daysAgo(1),
+      isDemoData: true,
+    },
+    {
+      donationId: donations[8]._id,
+      ngoId: ngos[2]._id,
+      donorId: donors[3]._id,
+      requestedQuantity: 50,
+      approvedQuantity: 50,
+      beneficiaryCount: 50,
+      pickupContact: 'Mohammed Tariq',
+      pickupPhone: '+91 99001 22003',
+      message: 'Evening shelter distribution.',
+      status: 'Completed',
+      pickupCompletedAt: daysAgo(3),
+      isDemoData: true,
+    },
+    {
+      donationId: donations[12]._id,
+      ngoId: ngos[1]._id,
+      donorId: donors[0]._id,
+      requestedQuantity: 90,
+      approvedQuantity: 90,
+      beneficiaryCount: 90,
+      pickupContact: 'Divya Krishnan',
+      pickupPhone: '+91 99001 22002',
+      message: 'Collected and served across 2 shelter homes.',
+      status: 'Completed',
+      pickupCompletedAt: daysAgo(5),
+      isDemoData: true,
+    },
+  ]);
+
+  // 3 Pending requests + 1 Rejected + 1 Cancelled = 10 total requests
+  const otherReqs = await DonationRequest.create([
+    {
+      donationId: donations[1]._id,
+      ngoId: ngos[0]._id,
+      donorId: donors[0]._id,
+      requestedQuantity: 40,
+      beneficiaryCount: 40,
+      pickupContact: 'Suresh Nair',
+      pickupPhone: '+91 99001 22001',
+      message: 'Can pick up today afternoon for Banashankari outreach.',
+      status: 'Pending',
+      isDemoData: true,
+    },
+    {
+      donationId: donations[2]._id,
+      ngoId: ngos[3]._id,
+      donorId: donors[1]._id,
+      requestedQuantity: 35,
+      beneficiaryCount: 35,
+      pickupContact: 'Lakshmi Narayanan',
+      pickupPhone: '+91 99001 22004',
+      message: 'Urgent morning distribution request.',
+      status: 'Pending',
+      isDemoData: true,
+    },
+    {
+      donationId: donations[9]._id,
+      ngoId: ngos[4]._id,
+      donorId: donors[4]._id,
+      requestedQuantity: 25,
+      beneficiaryCount: 75,
+      pickupContact: 'Vikram Hegde',
+      pickupPhone: '+91 99001 22005',
+      message: 'Pickup volunteer available in Rajajinagar right now.',
+      status: 'Pending',
+      isDemoData: true,
+    },
+    {
+      donationId: donations[4]._id,
+      ngoId: ngos[2]._id,
+      donorId: donors[2]._id,
+      requestedQuantity: 30,
+      beneficiaryCount: 80,
+      pickupContact: 'Mohammed Tariq',
+      pickupPhone: '+91 99001 22003',
+      message: 'Requesting fruit crates for weekend camp.',
+      status: 'Rejected',
+      rejectionReason: 'Batch was reserved for an earlier local drive; please request the next batch.',
+      isDemoData: true,
+    },
+    {
+      donationId: donations[7]._id,
+      ngoId: ngos[4]._id,
+      donorId: donors[3]._id,
+      requestedQuantity: 20,
+      beneficiaryCount: 20,
+      pickupContact: 'Vikram Hegde',
+      pickupPhone: '+91 99001 22005',
+      message: 'Volunteer vehicle unavailable; cancelling request.',
+      status: 'Cancelled',
+      isDemoData: true,
+    },
+  ]);
+
+  // 6. Sample Notifications
+  await Notification.create([
+    {
+      userId: donors[0]._id,
+      title: 'New Food Donation Request',
+      message: 'Seva Annapurna Trust (Demo) requested 40 Pieces of "Soft Whole Wheat Chapati Bundles".',
+      type: 'request_received',
+      relatedDonationId: donations[1]._id,
+      relatedRequestId: otherReqs[0]._id,
+      isRead: false,
+      isDemoData: true,
+    },
+    {
+      userId: donors[1]._id,
+      title: 'New Food Donation Request',
+      message: 'Asha Shelter Home (Demo) requested 35 Meals of "Steamed Idli & Coconut Chutney".',
+      type: 'request_received',
+      relatedDonationId: donations[2]._id,
+      relatedRequestId: otherReqs[1]._id,
+      isRead: false,
+      isDemoData: true,
+    },
+    {
+      userId: ngos[1]._id,
+      title: 'Donation Request Approved & Ready for Pickup',
+      message: `Your request for 30 Meals of "Vegetable Rice & Sambar Packs" is approved. Pickup code: ${readyCode1}`,
+      type: 'request_approved',
+      relatedDonationId: donations[0]._id,
+      relatedRequestId: readyReq1._id,
+      isRead: false,
+      isDemoData: true,
+    },
+    {
+      userId: ngos[3]._id,
+      title: 'Donation Request Approved & Ready for Pickup',
+      message: `Your request for 25 Kilograms of "Assorted Fresh Vegetables" is approved. Pickup code: ${readyCode2}`,
+      type: 'request_approved',
+      relatedDonationId: donations[5]._id,
+      relatedRequestId: readyReq2._id,
+      isRead: false,
+      isDemoData: true,
+    },
+    {
+      userId: ngos[0]._id,
+      title: 'Pickup Verified & Completed',
+      message: 'Pickup of 120 Meals of "Banquet Veg Pulao & Raita" is complete.',
+      type: 'pickup_completed',
+      relatedDonationId: donations[3]._id,
+      relatedRequestId: completedReqs[0]._id,
+      isRead: true,
+      isDemoData: true,
+    },
+  ]);
+
+  await AuditLog.create({
+    performedBy: adminUser._id,
+    action: 'DEMO_SEED_INITIALIZED',
+    targetType: 'System',
+    description: 'Initialized demonstration data with 5 donors, 5 NGOs, 15 donations, and 10 requests.',
+  });
+
+  return {
+    admin: adminUser,
+    donorsCount: donors.length,
+    ngosCount: ngos.length,
+    donationsCount: donations.length,
+    requestsCount: 2 + completedReqs.length + otherReqs.length,
+  };
+}
+
+async function seedIfEmpty() {
+  const userCount = await User.countDocuments({});
+  if (userCount === 0) {
+    return seedDemoDatabase({ clearExisting: false });
+  }
+  return null;
+}
+
+module.exports = {
+  seedDemoDatabase,
+  seedIfEmpty,
+};
